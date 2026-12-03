@@ -1,5 +1,6 @@
 import argparse
 import csv
+import math
 import os
 import time
 
@@ -28,6 +29,15 @@ class RelativeL2Loss(torch.nn.Module):
         diff_norms = torch.norm(pred.reshape(pred.shape[0], -1) - target.reshape(target.shape[0], -1), 2, 1)
         target_norms = torch.norm(target.reshape(target.shape[0], -1), 2, 1)
         return torch.mean(diff_norms / target_norms)
+
+def training_loss(criterion, outputs, targets, building, low_layers, low_weight):
+    """Mix of the all-air error and the near-ground error. Also returns the plain all-air error."""
+    everywhere = criterion(outputs, targets, building)
+    if not low_weight:
+        return everywhere, everywhere
+    near_ground = criterion(outputs[..., :low_layers], targets[..., :low_layers], building[..., :low_layers])
+    return (1 - low_weight) * everywhere + low_weight * near_ground, everywhere
+
 
 def tensors_only(state):
     """neuraloperator adds a '_metadata' entry that cannot be loaded back; drop it."""
@@ -64,6 +74,14 @@ def train(config=None, weights_path=WEIGHTS_PATH, mock=False, resume=False):
     best_val_loss = float('inf')
     os.makedirs(os.path.dirname(weights_path), exist_ok=True)
 
+    low_weight = config['training']['low_weight']
+    # Layers whose centers are below low_height, as in baseline.scores
+    low_layers = math.ceil(low_height / spacing[2] - 0.5)
+    if not 0 <= low_weight <= 1:
+        raise ValueError('low_weight must be between 0 and 1')
+
+    best_low, best_low_weights = float('inf'), None
+    low_path = os.path.join(os.path.dirname(weights_path), 'best_low.pth')
     history = []
 
     checkpoint_path = os.path.join(os.path.dirname(weights_path), "last.pt")
@@ -75,7 +93,9 @@ def train(config=None, weights_path=WEIGHTS_PATH, mock=False, resume=False):
         scheduler.load_state_dict(saved["scheduler"])
         first_epoch, best_val_loss = saved["epoch"], saved["best_val_loss"]
         history, best_weights = saved["history"], saved["best_weights"]
+        best_low, best_low_weights = saved["best_low"], saved["best_low_weights"]
         torch.save(best_weights, weights_path)
+        torch.save(best_low_weights, low_path)
         torch.set_rng_state(saved["rng"])
         print(f"Continuing after epoch {first_epoch}")
 
@@ -93,7 +113,7 @@ def train(config=None, weights_path=WEIGHTS_PATH, mock=False, resume=False):
             inputs, targets = inputs.to(device), targets.to(device)
 
             outputs = model(inputs)
-            loss = criterion(outputs, targets, inputs[:, 3:4])
+            loss, plain = training_loss(criterion, outputs, targets, inputs[:, 3:4], low_layers, low_weight)
 
             # Add up gradients over several loads, so one update sees batch_size areas.
             if step % per_update == 0:
@@ -104,7 +124,7 @@ def train(config=None, weights_path=WEIGHTS_PATH, mock=False, resume=False):
                 optimizer.step()
                 optimizer.zero_grad()
 
-            train_loss += loss.item() * len(inputs)
+            train_loss += plain.item() * len(inputs)
             pbar.set_postfix({'loss': f"{loss.item():.4f}"})
             
         scheduler.step()
@@ -139,10 +159,16 @@ def train(config=None, weights_path=WEIGHTS_PATH, mock=False, resume=False):
             torch.save(best_weights, weights_path)
             print(">>> New best model saved!")
 
+        # Also keep the model that is best near the ground.
+        if avg_val_low < best_low:
+            best_low = avg_val_low
+            best_low_weights = {k: v.cpu().clone() for k, v in tensors_only(model.state_dict()).items()}
+            torch.save(best_low_weights, low_path)
+
         save_checkpoint(checkpoint_path, {
             "model": tensors_only(model.state_dict()), "optimizer": optimizer.state_dict(),
             "scheduler": scheduler.state_dict(), "epoch": epoch + 1, "best_val_loss": best_val_loss,
-            "best_weights": best_weights, "history": history, "rng": torch.get_rng_state(),
+            "best_weights": best_weights, "best_low": best_low, "best_low_weights": best_low_weights, "history": history, "rng": torch.get_rng_state(),
         })
 
     return best_val_loss

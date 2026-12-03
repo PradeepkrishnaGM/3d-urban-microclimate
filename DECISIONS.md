@@ -17,3 +17,4 @@
 | 2026-12-03 | Training on pieces is built but off by default (`crop_size: 0`) | Size not chosen yet; whole-area behavior stays the same |
 | 2026-12-03 | Predict whole areas in pieces of the training size, then blend | The FNO ties patterns to the size of its input |
 | 2026-12-03 | First pieces run: 768 m (64 cells), set for that run only | Middle choice; the default stays off until results are in |
+| 2026-12-03 | Near-ground training weight 0.5 with 768 m pieces and 40 epochs, for one run only | Near-ground error is the weakest score; default stays off |

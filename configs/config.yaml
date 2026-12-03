@@ -20,6 +20,7 @@ model:
 training:
   epochs: 100
   learning_rate: 0.001
+  low_weight: 0.0      # share of the training loss from air below evaluation.low_height (0 = off, up to 1)
   device: "cuda"       # or "cpu" / "mps"
 
 # Areas for each use. An area may appear only once. Left out: see DECISIONS.md.
