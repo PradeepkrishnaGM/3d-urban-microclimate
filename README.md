@@ -2,8 +2,8 @@
 
 Predicts 3D wind around city buildings with a Fourier Neural Operator (FNO).
 
-**Status:** early. The code runs from start to finish, but only on random test data.
-It does not predict real wind yet, and no accuracy or speed results exist yet.
+**Status:** early. A simple baseline has been scored on simulated city wind (see `SPEC.md`).
+The FNO has only been run on random test data, so it has no accuracy or speed results yet.
 
 ## How it works
 - **Input:** a 3D grid with each point's x, y, z position and whether a building is there
@@ -23,6 +23,13 @@ python src/visualise.py data/processed/mock_sample_000.pt
 
 To save a picture instead of opening a window, add `--screenshot view.png` to the last command.
 
+### Real data (about 4.3 GB)
+```bash
+python src/download_data.py
+python src/prepare_data.py
+python src/baseline.py
+```
+
 ## Test it
 ```bash
 pytest                 # everything (the picture test needs a display or xvfb-run)
@@ -30,6 +37,6 @@ pytest -m "not slow"   # quick tests only
 ```
 
 ## Data
-The planned dataset is [CityFFD-UrbanMicroclimate](https://huggingface.co/datasets/UMBE-LAB/CityFFD-UrbanMicroclimate)
+The dataset is [CityFFD-UrbanMicroclimate](https://huggingface.co/datasets/UMBE-LAB/CityFFD-UrbanMicroclimate)
 by Qin et al. ([paper](https://arxiv.org/abs/2503.19708)), licensed CC BY-NC 4.0 (non-commercial, credit required).
 It is not included in this repository.

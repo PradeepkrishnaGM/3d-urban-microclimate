@@ -9,3 +9,6 @@
 | 2026-12-03 | Save only tensors in weights files | The library's extra entry could not be loaded back |
 | 2026-12-03 | Rename `code.py` to `src/fno_from_scratch.py` | Same name as a built-in Python module |
 | 2026-12-03 | Merge 3 x 3 x 2 cells (100 x 100 x 80 grid) | Less than half the cells of the next larger option, 2.8-4.2% shrinking error over all air |
+| 2026-12-03 | Leave out hkg07, hkg09, mel01, syd01, syd04 | They may overlap test areas, which would make scores look too good |
+| 2026-12-03 | Leave out tyo01 and osa01 | Wind at the top of the grid is about 20% faster than expected; other areas do not share it |
+| 2026-12-03 | Near the ground means below 21 m | Same height used when choosing the grid size |

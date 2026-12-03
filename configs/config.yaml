@@ -16,3 +16,14 @@ training:
   epochs: 100
   learning_rate: 0.001
   device: "cuda"       # or "cpu" / "mps"
+
+# Areas for each use. An area may appear only once. Left out: see DECISIONS.md.
+split:
+  train: [bcn01, hkg01, hkg03, hkg04, hkg06, hkg10, hkg11, hkg12, lon01, mel03, mel04,
+          nbo01, nbo02, sfo01, syd03, syd05, tor01, tor02]
+  val: [hkg02, lon02]
+  test: [hkg05, hkg08, hkg13, mel02, mtr01, syd02]
+  excluded: [hkg07, hkg09, mel01, syd01, syd04, osa01, tyo01]
+
+evaluation:
+  low_height: 21.0     # "near the ground" means cell centers below this height (m)
