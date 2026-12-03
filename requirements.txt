@@ -5,4 +5,5 @@ pyyaml
 tqdm
 pyvista
 matplotlib
+netCDF4
 pytest

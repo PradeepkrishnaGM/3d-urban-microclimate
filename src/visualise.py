@@ -6,10 +6,13 @@ import numpy as np
 
 from paths import PREDICTION_PATH
 
-def plot_microclimate(geometry_tensor, velocity_tensor, screenshot=None):
+def plot_microclimate(geometry_tensor, velocity_tensor, screenshot=None, spacing=(1.0, 1.0, 1.0),
+                      arrow_step=1, max_height=None):
     """
     Renders the 3D urban environment and the predicted wind velocity vectors.
     Expects PyTorch tensors on CPU.
+    spacing is the cell size, arrow_step draws an arrow every few cells, and
+    max_height hides arrows above that height.
     If screenshot is a file path, saves a picture instead of opening a window.
     """
     # Extract binary building mask (assumed to be channel 3)
@@ -25,6 +28,8 @@ def plot_microclimate(geometry_tensor, velocity_tensor, screenshot=None):
     grid = pv.ImageData()
     grid.dimensions = np.array(building_mask.shape) + 1 # Nodes vs cells
     
+    grid.spacing = spacing
+
     # Flatten arrays for PyVista
     grid.cell_data["Buildings"] = building_mask.flatten(order="F")
     
@@ -41,14 +46,23 @@ def plot_microclimate(geometry_tensor, velocity_tensor, screenshot=None):
     if buildings.n_cells:
         plotter.add_mesh(buildings, color="lightgray", opacity=0.8, name="CityBlocks")
 
-    # 2. Plot Wind Vectors (Glyphs)
-    # Keep only air cells, so no arrows are drawn inside buildings
-    air_domain = grid.threshold(0.5, scalars="Buildings", invert=True)
-    
-    # Create arrows oriented and scaled by the velocity vectors
-    glyphs = air_domain.glyph(orient="Velocity", scale="Wind_Speed", factor=0.1)
-    plotter.add_mesh(glyphs, cmap="jet", scalars="Wind_Speed", show_scalar_bar=True,
-                     scalar_bar_args={"title": "Wind Speed (m/s)"})
+    # 2. Plot Wind Vectors (Glyphs) in air cells only, so none are inside buildings
+    keep = np.zeros(building_mask.shape, dtype=bool)
+    keep[::arrow_step, ::arrow_step, ::arrow_step] = True
+    keep &= building_mask < 0.5
+    if max_height is not None:
+        keep[:, :, (np.arange(keep.shape[2]) + 0.5) * spacing[2] > max_height] = False
+    flat = keep.flatten(order="F")
+    points = pv.PolyData(grid.cell_centers().points[flat])
+    points["Velocity"] = vectors[flat]
+    points["Wind_Speed"] = np.linalg.norm(vectors[flat], axis=1)
+    # Scale so the fastest arrow spans the gap between arrows, whatever the wind strength.
+    top_speed = float(points["Wind_Speed"].max()) if points.n_points else 0.0
+    if top_speed > 0:
+        factor = 1.5 * arrow_step * spacing[0] / top_speed
+        glyphs = points.glyph(orient="Velocity", scale="Wind_Speed", factor=factor)
+        plotter.add_mesh(glyphs, cmap="turbo", scalars="Wind_Speed", show_scalar_bar=True,
+                         scalar_bar_args={"title": "Wind Speed (m/s)", "color": "black"})
 
     # Formatting
     plotter.add_axes()
