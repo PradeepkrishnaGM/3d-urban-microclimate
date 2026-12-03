@@ -6,6 +6,7 @@ import torch
 
 from model import FNO3D_Microclimate
 from paths import PREDICTION_PATH, WEIGHTS_PATH, load_config
+from tiling import predict_area
 
 
 def run_inference(sample_path, weights_path=WEIGHTS_PATH, output_path=PREDICTION_PATH, config=None):
@@ -27,7 +28,8 @@ def run_inference(sample_path, weights_path=WEIGHTS_PATH, output_path=PREDICTION
 
     start_time = time.perf_counter()
     with torch.no_grad():
-        prediction = model(inputs)
+        prediction = predict_area(model, inputs, config['data']['crop_size'],
+                                  config['data']['tile_overlap'])
     if device.type == "cuda":
         torch.cuda.synchronize()  # wait for the GPU, or the timing is too short
     print(f"Predicted in {(time.perf_counter() - start_time) * 1000:.2f} ms on {device}.")

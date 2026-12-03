@@ -6,6 +6,9 @@ data:
   load_size: 2         # areas in GPU memory at once; must divide batch_size
   num_workers: 2
   add_mirrored: true   # also train on areas flipped across the wind
+  crop_size: 0         # train on random square pieces this many cells wide; 0 = whole areas
+  crops_per_area: 4    # pieces cut from each area per epoch (only if crop_size > 0)
+  tile_overlap: 0.25   # how much neighboring pieces overlap when predicting a whole area
   grid_factors: [3, 3, 2]  # merge this many cells along x, y, z (gives 100 x 100 x 80)
 
 model:

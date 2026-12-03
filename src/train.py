@@ -12,6 +12,7 @@ from model import FNO3D_Microclimate
 from data_loader import get_dataloaders, sample_files, wind_scaling
 from baseline import scores
 from paths import WEIGHTS_PATH, load_config
+from tiling import predict_area
 
 class RelativeL2Loss(torch.nn.Module):
     """
@@ -115,7 +116,8 @@ def train(config=None, weights_path=WEIGHTS_PATH, mock=False, resume=False):
         with torch.no_grad():
             for inputs, targets in val_loader:
                 inputs, targets = inputs.to(device), targets.to(device)
-                outputs = model(inputs)
+                outputs = predict_area(model, inputs, config['data']['crop_size'],
+                                       config['data']['tile_overlap'])
                 loss = criterion(outputs, targets, inputs[:, 3:4])
                 val_loss += loss.item() * len(inputs)
                 for x, y, p in zip(inputs.cpu(), targets.cpu(), outputs.cpu()):

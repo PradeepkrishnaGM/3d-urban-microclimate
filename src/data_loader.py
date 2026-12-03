@@ -6,6 +6,7 @@ import torch
 from torch.utils.data import DataLoader, Dataset
 
 from prepare_data import processed_folder
+from tiling import random_crop
 
 
 def mirror(inputs, targets):
@@ -19,21 +20,26 @@ def mirror(inputs, targets):
 class UrbanMicroclimateDataset(Dataset):
     """Inputs: (4, X, Y, Z) positions and building mask. Targets: (3, X, Y, Z) wind in m/s."""
 
-    def __init__(self, file_paths, add_mirrored=False):
+    def __init__(self, file_paths, add_mirrored=False, crop_size=0, crops_per_area=1):
         self.file_paths = [str(p) for p in file_paths]
         self.add_mirrored = add_mirrored
+        self.crop_size = crop_size
+        self.crops_per_area = crops_per_area if crop_size else 1
         missing = [p for p in self.file_paths if not os.path.exists(p)]
         if missing or not self.file_paths:
             raise FileNotFoundError(f"Missing sample files: {missing or 'none listed'}")
 
     def __len__(self):
-        return len(self.file_paths) * (2 if self.add_mirrored else 1)
+        return len(self.file_paths) * (2 if self.add_mirrored else 1) * self.crops_per_area
 
     def __getitem__(self, idx):
+        idx //= self.crops_per_area
         n = len(self.file_paths)
         data = torch.load(self.file_paths[idx % n])
         inputs, targets = data["x"], data["y"]
-        return mirror(inputs, targets) if idx >= n else (inputs, targets)
+        if idx >= n:
+            inputs, targets = mirror(inputs, targets)
+        return random_crop(inputs, targets, self.crop_size) if self.crop_size else (inputs, targets)
 
 
 def wind_scaling(file_paths):
@@ -66,6 +72,9 @@ def get_dataloaders(config, mock=False):
         num_workers=config["data"]["num_workers"],
         pin_memory=torch.cuda.is_available(),  # Speeds up transfer to GPU
     )
-    train_set = UrbanMicroclimateDataset(train_files, add_mirrored=config["data"]["add_mirrored"])
+    train_set = UrbanMicroclimateDataset(train_files, add_mirrored=config["data"]["add_mirrored"],
+                                          crop_size=config["data"]["crop_size"],
+                                          crops_per_area=config["data"]["crops_per_area"])
+    # Validation always uses whole areas.
     return (DataLoader(train_set, shuffle=True, **common),
             DataLoader(UrbanMicroclimateDataset(val_files), shuffle=False, **common))
