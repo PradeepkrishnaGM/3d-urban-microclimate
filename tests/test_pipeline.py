@@ -48,8 +48,14 @@ def test_from_scratch_model_output_shape():
 
 def test_relative_loss_known_values():
     loss, target = RelativeL2Loss(), torch.ones(2, 3, 4, 4, 4)
-    assert loss(target, target).item() == 0
-    assert loss(torch.zeros_like(target), target).item() == pytest.approx(1)
+    building = torch.zeros(2, 1, 4, 4, 4)
+    assert loss(target, target, building).item() == 0
+    assert loss(torch.zeros_like(target), target, building).item() == pytest.approx(1)
+    # An error inside a building does not count.
+    building[:, :, 0] = 1
+    wrong = target.clone()
+    wrong[:, :, 0] = 99
+    assert loss(wrong, target, building).item() == 0
 
 
 @pytest.mark.slow
@@ -58,7 +64,7 @@ def test_train_predict_and_determinism(config, tmp_path):
     losses = []
     for path in weights:
         torch.manual_seed(0)
-        losses.append(train(config, path))
+        losses.append(train(config, path, mock=True))
     assert losses[0] == pytest.approx(losses[1], rel=1e-5)
 
     sample = os.path.join(config["data"]["processed_dir"], "mock_sample_000.pt")

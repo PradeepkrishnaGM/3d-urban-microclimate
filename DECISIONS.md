@@ -12,3 +12,5 @@
 | 2026-12-03 | Leave out hkg07, hkg09, mel01, syd01, syd04 | They may overlap test areas, which would make scores look too good |
 | 2026-12-03 | Leave out tyo01 and osa01 | Wind at the top of the grid is about 20% faster than expected; other areas do not share it |
 | 2026-12-03 | Near the ground means below 21 m | Same height used when choosing the grid size |
+| 2026-12-03 | Upload code and prepared areas to Kaggle as a private dataset | Kaggle cannot clone the private repo without a token |
+| 2026-12-03 | Scale wind, score air cells only, mirror training areas | Approved step 4 plan |

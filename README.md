@@ -16,7 +16,7 @@ Use Python 3.12, from the project folder:
 ```bash
 pip install -r requirements.txt
 python src/mock_data_generator.py
-python src/train.py
+python src/train.py --mock
 python src/predict.py data/processed/mock_sample_000.pt
 python src/visualise.py data/processed/mock_sample_000.pt
 ```
@@ -28,6 +28,7 @@ To save a picture instead of opening a window, add `--screenshot view.png` to th
 python src/download_data.py
 python src/prepare_data.py
 python src/baseline.py
+python src/train.py
 ```
 
 ## Test it

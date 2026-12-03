@@ -4,6 +4,7 @@ data:
   processed_dir: "../data/processed"
   batch_size: 4
   num_workers: 2
+  add_mirrored: true   # also train on areas flipped across the wind
   grid_factors: [3, 3, 2]  # merge this many cells along x, y, z (gives 100 x 100 x 80)
 
 model:

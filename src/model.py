@@ -38,6 +38,14 @@ class FNO3D_Microclimate(nn.Module):
             norm='group_norm' # Helps stabilize training for 3D physics data
         )
 
+        # Wind scaling, set from training areas. Saved with the weights.
+        self.register_buffer("y_mean", torch.zeros(out_channels))
+        self.register_buffer("y_std", torch.ones(out_channels))
+
+    def set_scaling(self, mean, std):
+        self.y_mean.copy_(mean)
+        self.y_std.copy_(std)
+
     def forward(self, x):
         """
         Forward pass mapping geometry to aerodynamics.
@@ -54,8 +62,11 @@ class FNO3D_Microclimate(nn.Module):
         # It lifts the input to a higher dimensional space, applies Fourier layers, 
         # and projects it back down to our target velocity space.
         output = self.fno(x)
-        
-        return output
+
+        # Back to m/s, with no wind inside buildings (channel 3 is the building mask).
+        shape = (1, -1, 1, 1, 1)
+        output = output * self.y_std.view(shape) + self.y_mean.view(shape)
+        return output * (1 - x[:, 3:4])
 
     def get_parameter_count(self):
         """Utility to check model size - useful for README documentation."""
