@@ -1,12 +1,16 @@
 import os
+
 import torch
 from tqdm import tqdm
 
-def generate_mock_microclimate_data(num_samples=10, save_dir="../data/processed/"):
+from paths import load_config
+
+def generate_mock_microclimate_data(num_samples=10, save_dir=None):
     """
     Generates dummy 3D tensors to simulate urban geometries and wind fields.
     Allows testing the FNO-3D pipeline before acquiring real CFD data.
     """
+    save_dir = save_dir or load_config()["data"]["processed_dir"]
     os.makedirs(save_dir, exist_ok=True)
     
     # Grid dimensions (Depth, Height, Width) - kept small for fast testing

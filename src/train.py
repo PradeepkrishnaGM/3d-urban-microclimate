@@ -1,5 +1,4 @@
 import os
-import yaml
 import torch
 import torch.optim as optim
 from torch.optim.lr_scheduler import CosineAnnealingLR
@@ -7,6 +6,7 @@ from tqdm import tqdm
 
 from model import FNO3D_Microclimate
 from data_loader import get_dataloaders
+from paths import WEIGHTS_PATH, load_config
 
 class RelativeL2Loss(torch.nn.Module):
     """
@@ -21,10 +21,9 @@ class RelativeL2Loss(torch.nn.Module):
         target_norms = torch.norm(target.reshape(target.shape[0], -1), 2, 1)
         return torch.mean(diff_norms / target_norms)
 
-def train():
+def train(config=None, weights_path=WEIGHTS_PATH):
     # 1. Setup & Configuration
-    with open('../configs/config.yaml', 'r') as f:
-        config = yaml.safe_load(f)
+    config = config or load_config()
         
     device = torch.device(config['training']['device'] if torch.cuda.is_available() else "cpu")
     print(f"Training on device: {device}")
@@ -38,8 +37,7 @@ def train():
     criterion = RelativeL2Loss()
 
     best_val_loss = float('inf')
-    save_dir = "../weights"
-    os.makedirs(save_dir, exist_ok=True)
+    os.makedirs(os.path.dirname(weights_path), exist_ok=True)
 
     # 3. Training Loop
     epochs = config['training']['epochs']
@@ -80,8 +78,12 @@ def train():
         # 5. Save Checkpoint
         if avg_val_loss < best_val_loss:
             best_val_loss = avg_val_loss
-            torch.save(model.state_dict(), os.path.join(save_dir, "fno3d_best_weights.pth"))
+            # neuraloperator adds a '_metadata' entry that cannot be loaded back; keep tensors only.
+            weights = {k: v for k, v in model.state_dict().items() if torch.is_tensor(v)}
+            torch.save(weights, weights_path)
             print(">>> New best model saved!")
+
+    return best_val_loss
 
 if __name__ == "__main__":
     train()

@@ -1,63 +1,35 @@
-# 🌪️ 3D Urban Microclimate Digital Twin
+# 3D Urban Microclimate
 
-![Wind Simulation Demo](docs/placeholder_for_your_gif.gif)
-*(Note: Add a GIF here of your visualize.py output!)*
+Predicts 3D wind around city buildings with a Fourier Neural Operator (FNO).
 
-## 📌 Overview
-Traditional Computational Fluid Dynamics (CFD) simulations for urban environments take hours to compute. This project leverages a **3D Fourier Neural Operator (FNO-3D)** to predict complex 3D aerodynamic wind flows over city geometries in **milliseconds**.
+**Status:** early. The code runs from start to finish, but only on random test data.
+It does not predict real wind yet, and no accuracy or speed results exist yet.
 
-Designed for AI4Science and Urban Planning, this model treats the Navier-Stokes equations as an operator learning problem, offering resolution-invariant predictions that instantly simulate microclimates for new building layouts.
+## How it works
+- **Input:** a 3D grid with each point's x, y, z position and whether a building is there
+- **Output:** wind speed in three directions (u, v, w) at every point
+- **Training error:** relative L2 (0 is perfect; 1 is as bad as always predicting zero wind)
 
-## 🏗️ Architecture
-* **Inputs:** 3D Spatial Grid (X, Y, Z) + Binary Building Topography Mask.
-* **Model:** FNO-3D (Fourier layers computing in the frequency domain for global receptive fields).
-* **Outputs:** 3D Vector Velocity Field (U, V, W wind speeds).
-* **Loss Function:** Relative L2 Error Norm.
+## Run it
+Use Python 3.12, from the project folder:
 
-## 🚀 Quickstart
-
-**1. Clone and Install**
 ```bash
-git clone [https://github.com/yourusername/3d-urban-microclimate.git](https://github.com/yourusername/3d-urban-microclimate.git)
-cd 3d-urban-microclimate
 pip install -r requirements.txt
+python src/mock_data_generator.py
+python src/train.py
+python src/predict.py data/processed/mock_sample_000.pt
+python src/visualise.py data/processed/mock_sample_000.pt
 ```
 
-**2. Generate Mock Data (To test the pipeline)**
+To save a picture instead of opening a window, add `--screenshot view.png` to the last command.
 
+## Test it
 ```bash
-cd src
-python mock_data_generator.py
+pytest                 # everything (the picture test needs a display or xvfb-run)
+pytest -m "not slow"   # quick tests only
 ```
 
-**3. Train the FNO-3D**
-
-```bash
-python train.py
-```
-
-**4. Run Inference & Visualize**
-
-```bash
-python predict.py
-python visualize.py
-```
-
-🛠️ Tech Stack
-Deep Learning: PyTorch, neuraloperator
-
-3D Rendering: PyVista, VTK
-
-Data Processing: NumPy, SciPy
-
----
-
-### The Final Checklist
-
-To prove it works locally, you just need to run the commands in this exact order:
-1. `python mock_data_generator.py`
-2. `python train.py`
-3. `python predict.py` (you will need to point this to one of the newly generated mock files)
-4. `python visualize.py`
-
-
+## Data
+The planned dataset is [CityFFD-UrbanMicroclimate](https://huggingface.co/datasets/UMBE-LAB/CityFFD-UrbanMicroclimate)
+by Qin et al. ([paper](https://arxiv.org/abs/2503.19708)), licensed CC BY-NC 4.0 (non-commercial, credit required).
+It is not included in this repository.

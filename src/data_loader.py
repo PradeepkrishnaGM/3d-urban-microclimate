@@ -90,7 +90,7 @@ def get_dataloaders(config):
         batch_size=batch_size, 
         shuffle=True, 
         num_workers=num_workers,
-        pin_memory=True # Speeds up transfer to GPU
+        pin_memory=torch.cuda.is_available() # Speeds up transfer to GPU
     )
     
     val_loader = DataLoader(
@@ -98,7 +98,7 @@ def get_dataloaders(config):
         batch_size=batch_size, 
         shuffle=False, 
         num_workers=num_workers,
-        pin_memory=True
+        pin_memory=torch.cuda.is_available()
     )
 
     return train_loader, val_loader

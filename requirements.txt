@@ -1,7 +1,8 @@
 torch>=2.0.0
-neuraloperator
+neuraloperator>=2.0.0
 numpy
 pyyaml
 tqdm
 pyvista
 matplotlib
+pytest

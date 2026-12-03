@@ -132,11 +132,11 @@ class UrbanMicroclimateFNO3d(nn.Module):
     def get_grid(self, shape, device):
         """Generates a 3D coordinate grid. Crucial for FNO to understand spatial locality."""
         batchsize, size_x, size_y, size_z = shape[0], shape[1], shape[2], shape[3]
-        gridx = torch.tensor(torch.linspace(0, 1, size_x), dtype=torch.float)
+        gridx = torch.linspace(0, 1, size_x)
         gridx = gridx.reshape(1, size_x, 1, 1, 1).repeat([batchsize, 1, size_y, size_z, 1])
-        gridy = torch.tensor(torch.linspace(0, 1, size_y), dtype=torch.float)
+        gridy = torch.linspace(0, 1, size_y)
         gridy = gridy.reshape(1, 1, size_y, 1, 1).repeat([batchsize, size_x, 1, size_z, 1])
-        gridz = torch.tensor(torch.linspace(0, 1, size_z), dtype=torch.float)
+        gridz = torch.linspace(0, 1, size_z)
         gridz = gridz.reshape(1, 1, 1, size_z, 1).repeat([batchsize, size_x, size_y, 1, 1])
         return torch.cat((gridx, gridy, gridz), dim=-1).to(device)
 

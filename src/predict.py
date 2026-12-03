@@ -1,42 +1,47 @@
+import argparse
+import os
 import time
-import torch
-import yaml
-from model import FNO3D_Microclimate
 
-def run_inference(geometry_tensor_path, weights_path='../weights/fno3d_best_weights.pth'):
+import torch
+
+from model import FNO3D_Microclimate
+from paths import PREDICTION_PATH, WEIGHTS_PATH, load_config
+
+
+def run_inference(sample_path, weights_path=WEIGHTS_PATH, output_path=PREDICTION_PATH, config=None):
     """
-    Simulates wind dynamics on a novel 3D geometry instantly.
+    Predicts the wind field for one sample file and saves it.
+
+    The file holds either a dictionary with an 'x' tensor, or just that tensor.
+    Returns the prediction with shape (1, 3, D, H, W).
     """
-    # Load config and model
-    with open('../configs/config.yaml', 'r') as f:
-        config = yaml.safe_load(f)
-        
+    config = config or load_config()
     device = torch.device(config['training']['device'] if torch.cuda.is_available() else "cpu")
     model = FNO3D_Microclimate(config).to(device)
-    model.load_state_dict(torch.load(weights_path, map_location=device))
+    model.load_state_dict(torch.load(weights_path, map_location=device, weights_only=True))
     model.eval()
 
-    # Load novel 3D geometry (Shape: 1, 4, D, H, W)
-    # Assumes data is already normalized according to training stats
-    inputs = torch.load(geometry_tensor_path).unsqueeze(0).to(device) 
+    data = torch.load(sample_path, map_location="cpu")
+    inputs = data['x'] if isinstance(data, dict) else data
+    inputs = inputs.unsqueeze(0).to(device)  # (1, 4, D, H, W)
 
-    print("Running FNO-3D Inference...")
     start_time = time.perf_counter()
-    
     with torch.no_grad():
-        predicted_wind_field = model(inputs)
-        
-    end_time = time.perf_counter()
-    inference_time_ms = (end_time - start_time) * 1000
-    
-    print(f"Simulation complete in {inference_time_ms:.2f} milliseconds.")
-    
-    # Save for visualization
-    output_path = "../data/predicted_wind_field.pt"
-    torch.save(predicted_wind_field.cpu(), output_path)
-    print(f"Saved predicted tensor to {output_path}")
+        prediction = model(inputs)
+    if device.type == "cuda":
+        torch.cuda.synchronize()  # wait for the GPU, or the timing is too short
+    print(f"Predicted in {(time.perf_counter() - start_time) * 1000:.2f} ms on {device}.")
+
+    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+    torch.save(prediction.cpu(), output_path)
+    print(f"Saved prediction to {output_path}")
+    return prediction.cpu()
+
 
 if __name__ == "__main__":
-    # Example usage:
-    # run_inference("../data/processed/test_geometry_001.pt")
-    pass
+    parser = argparse.ArgumentParser(description="Predict wind for one sample file.")
+    parser.add_argument("sample", help="path to a .pt sample file")
+    parser.add_argument("--weights", default=WEIGHTS_PATH)
+    parser.add_argument("--output", default=PREDICTION_PATH)
+    args = parser.parse_args()
+    run_inference(args.sample, args.weights, args.output)
