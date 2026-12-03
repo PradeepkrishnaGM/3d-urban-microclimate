@@ -28,7 +28,18 @@ class RelativeL2Loss(torch.nn.Module):
         target_norms = torch.norm(target.reshape(target.shape[0], -1), 2, 1)
         return torch.mean(diff_norms / target_norms)
 
-def train(config=None, weights_path=WEIGHTS_PATH, mock=False):
+def tensors_only(state):
+    """neuraloperator adds a '_metadata' entry that cannot be loaded back; drop it."""
+    return {k: v for k, v in state.items() if torch.is_tensor(v)}
+
+
+def save_checkpoint(path, state):
+    """Writes to a temporary file first, so a cutoff never leaves a broken save point."""
+    torch.save(state, f"{path}.tmp")
+    os.replace(f"{path}.tmp", path)
+
+
+def train(config=None, weights_path=WEIGHTS_PATH, mock=False, resume=False):
     # 1. Setup & Configuration
     config = config or load_config()
         
@@ -54,9 +65,22 @@ def train(config=None, weights_path=WEIGHTS_PATH, mock=False):
 
     history = []
 
+    checkpoint_path = os.path.join(os.path.dirname(weights_path), "last.pt")
+    first_epoch, best_weights = 0, None
+    if resume:
+        saved = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
+        model.load_state_dict(saved["model"])
+        optimizer.load_state_dict(saved["optimizer"])
+        scheduler.load_state_dict(saved["scheduler"])
+        first_epoch, best_val_loss = saved["epoch"], saved["best_val_loss"]
+        history, best_weights = saved["history"], saved["best_weights"]
+        torch.save(best_weights, weights_path)
+        torch.set_rng_state(saved["rng"])
+        print(f"Continuing after epoch {first_epoch}")
+
     # 3. Training Loop
     epochs = config['training']['epochs']
-    for epoch in range(epochs):
+    for epoch in range(first_epoch, epochs):
         model.train()
         start = time.perf_counter()
         train_loss = 0.0
@@ -109,10 +133,15 @@ def train(config=None, weights_path=WEIGHTS_PATH, mock=False):
         # 5. Save Checkpoint
         if avg_val_loss < best_val_loss:
             best_val_loss = avg_val_loss
-            # neuraloperator adds a '_metadata' entry that cannot be loaded back; keep tensors only.
-            weights = {k: v for k, v in model.state_dict().items() if torch.is_tensor(v)}
-            torch.save(weights, weights_path)
+            best_weights = {k: v.cpu().clone() for k, v in tensors_only(model.state_dict()).items()}
+            torch.save(best_weights, weights_path)
             print(">>> New best model saved!")
+
+        save_checkpoint(checkpoint_path, {
+            "model": tensors_only(model.state_dict()), "optimizer": optimizer.state_dict(),
+            "scheduler": scheduler.state_dict(), "epoch": epoch + 1, "best_val_loss": best_val_loss,
+            "best_weights": best_weights, "history": history, "rng": torch.get_rng_state(),
+        })
 
     return best_val_loss
 
@@ -120,8 +149,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Train the FNO.")
     parser.add_argument("--mock", action="store_true", help="use random test data")
     parser.add_argument("--epochs", type=int, help="replace the number of epochs in the config")
+    parser.add_argument("--resume", action="store_true", help="continue from the last save point")
     args = parser.parse_args()
     config = load_config()
     if args.epochs:
         config["training"]["epochs"] = args.epochs
-    train(config, mock=args.mock)
+    train(config, mock=args.mock, resume=args.resume)
