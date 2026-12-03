@@ -62,7 +62,7 @@ def sample_files(config, mock=False):
 def get_dataloaders(config, mock=False):
     train_files, val_files = sample_files(config, mock)
     common = dict(
-        batch_size=config["data"]["batch_size"],
+        batch_size=config["data"]["load_size"],
         num_workers=config["data"]["num_workers"],
         pin_memory=torch.cuda.is_available(),  # Speeds up transfer to GPU
     )

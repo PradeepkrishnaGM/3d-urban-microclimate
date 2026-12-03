@@ -2,7 +2,8 @@
 data:
   raw_dir: "../data/raw"
   processed_dir: "../data/processed"
-  batch_size: 4
+  batch_size: 4        # areas per model update
+  load_size: 2         # areas in GPU memory at once; must divide batch_size
   num_workers: 2
   add_mirrored: true   # also train on areas flipped across the wind
   grid_factors: [3, 3, 2]  # merge this many cells along x, y, z (gives 100 x 100 x 80)

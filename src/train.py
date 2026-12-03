@@ -10,6 +10,7 @@ from tqdm import tqdm
 
 from model import FNO3D_Microclimate
 from data_loader import get_dataloaders, sample_files, wind_scaling
+from baseline import scores
 from paths import WEIGHTS_PATH, load_config
 
 class RelativeL2Loss(torch.nn.Module):
@@ -42,6 +43,11 @@ def train(config=None, weights_path=WEIGHTS_PATH, mock=False):
     optimizer = optim.AdamW(model.parameters(), lr=config['training']['learning_rate'], weight_decay=1e-4)
     scheduler = CosineAnnealingLR(optimizer, T_max=config['training']['epochs'])
     criterion = RelativeL2Loss()
+    per_update, remainder = divmod(config['data']['batch_size'], config['data']['load_size'])
+    if remainder or not per_update:
+        raise ValueError('batch_size must be a multiple of load_size')
+    low_height = config['evaluation']['low_height']
+    spacing = [a * b for a, b in zip((4.0, 4.0, 1.5), config['data']['grid_factors'])]
 
     best_val_loss = float('inf')
     os.makedirs(os.path.dirname(weights_path), exist_ok=True)
@@ -56,38 +62,49 @@ def train(config=None, weights_path=WEIGHTS_PATH, mock=False):
         train_loss = 0.0
         
         pbar = tqdm(train_loader, desc=f"Epoch {epoch+1}/{epochs} [Train]")
-        for inputs, targets in pbar:
+        optimizer.zero_grad()
+        seen, total = 0, len(train_loader.dataset)
+        for step, (inputs, targets) in enumerate(pbar):
             inputs, targets = inputs.to(device), targets.to(device)
 
-            optimizer.zero_grad()
             outputs = model(inputs)
             loss = criterion(outputs, targets, inputs[:, 3:4])
 
-            loss.backward()
-            optimizer.step()
-            
-            train_loss += loss.item()
+            # Add up gradients over several loads, so one update sees batch_size areas.
+            if step % per_update == 0:
+                group = min(config['data']['batch_size'], total - seen)
+            (loss * len(inputs) / group).backward()
+            seen += len(inputs)
+            if (step + 1) % per_update == 0 or seen == total:
+                optimizer.step()
+                optimizer.zero_grad()
+
+            train_loss += loss.item() * len(inputs)
             pbar.set_postfix({'loss': f"{loss.item():.4f}"})
             
         scheduler.step()
-        avg_train_loss = train_loss / len(train_loader)
+        avg_train_loss = train_loss / total
 
         # 4. Validation Loop
         model.eval()
-        val_loss = 0.0
+        val_loss, val_low = 0.0, 0.0
         with torch.no_grad():
             for inputs, targets in val_loader:
                 inputs, targets = inputs.to(device), targets.to(device)
                 outputs = model(inputs)
                 loss = criterion(outputs, targets, inputs[:, 3:4])
                 val_loss += loss.item() * len(inputs)
+                for x, y, p in zip(inputs.cpu(), targets.cpu(), outputs.cpu()):
+                    sample = {'x': x, 'y': y, 'spacing': spacing}
+                    val_low += scores(p, sample, low_height)['rel_l2_low']
                 
         avg_val_loss = val_loss / len(val_loader.dataset)
-        print(f"Epoch {epoch+1} Summary: Train Loss: {avg_train_loss:.4f} | Val Loss: {avg_val_loss:.4f}")
+        avg_val_low = val_low / len(val_loader.dataset)
+        print(f"Epoch {epoch+1} Summary: Train Loss: {avg_train_loss:.4f} | Val Loss: {avg_val_loss:.4f} | Val Low: {avg_val_low:.4f}")
 
-        history.append([epoch + 1, avg_train_loss, avg_val_loss, time.perf_counter() - start])
+        history.append([epoch + 1, avg_train_loss, avg_val_loss, avg_val_low, time.perf_counter() - start])
         with open(os.path.join(os.path.dirname(weights_path), "history.csv"), "w", newline="") as f:
-            csv.writer(f).writerows([["epoch", "train", "val", "seconds"], *history])
+            csv.writer(f).writerows([["epoch", "train", "val", "val_low", "seconds"], *history])
 
         # 5. Save Checkpoint
         if avg_val_loss < best_val_loss:

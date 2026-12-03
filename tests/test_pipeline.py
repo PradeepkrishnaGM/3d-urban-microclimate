@@ -17,7 +17,7 @@ from train import RelativeL2Loss, train
 @pytest.fixture
 def config(tmp_path):
     cfg = copy.deepcopy(load_config())
-    cfg["data"].update(processed_dir=str(tmp_path / "data"), num_workers=0, batch_size=2)
+    cfg["data"].update(processed_dir=str(tmp_path / "data"), num_workers=0, batch_size=2, load_size=1)
     cfg["model"].update(modes=4, width=8)
     cfg["training"].update(epochs=1, device="cpu")
     torch.manual_seed(0)
