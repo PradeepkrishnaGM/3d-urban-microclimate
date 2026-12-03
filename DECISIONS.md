@@ -18,3 +18,4 @@
 | 2026-12-03 | Predict whole areas in pieces of the training size, then blend | The FNO ties patterns to the size of its input |
 | 2026-12-03 | First pieces run: 768 m (64 cells), set for that run only | Middle choice; the default stays off until results are in |
 | 2026-12-03 | Near-ground training weight 0.5 with 768 m pieces and 40 epochs, for one run only | Near-ground error is the weakest score; default stays off |
+| 2026-12-03 | Try modes 16 (with 768 m pieces, near-ground weight 0.5, 40 epochs) for one run only | Finer wind detail; default stays 8 |
