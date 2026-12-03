@@ -1,0 +1,17 @@
+# Configuration for FNO-3D Training
+data:
+  raw_dir: "../data/raw"
+  processed_dir: "../data/processed"
+  batch_size: 4
+  num_workers: 2
+
+model:
+  modes: 8             # Number of Fourier modes to keep
+  width: 20            # Hidden channels
+  in_channels: 4       # (e.g., X, Y, Z geometry + boundary conditions)
+  out_channels: 3      # (Velocity vectors U, V, W)
+
+training:
+  epochs: 100
+  learning_rate: 0.001
+  device: "cuda"       # or "cpu" / "mps"
