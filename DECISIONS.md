@@ -24,3 +24,4 @@
 | 2026-12-04 | Milestone 7: what-if tool for adding or removing buildings | Uses the model's speed; no new data or training. Results are a demo, not checked against a simulator |
 | 2026-12-04 | What-if boxes snap to the grid: a cell is inside when its center is | Same rule on all three axes; the 12 m cells make smaller details impossible |
 | 2026-12-04 | Edited areas drop the simulated wind | It no longer matches the buildings, so it must not be shown as truth |
+| 2026-12-04 | Comfort classes: street-level mean wind below 2.5 / 4 / 6 m/s = sit / stand / walk, else uncomfortable (Lawson-style); layer at 1.5 m | Approved limits; kept in `whatif:` in the config |

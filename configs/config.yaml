@@ -34,3 +34,7 @@ split:
 evaluation:
   low_height: 21.0     # "near the ground" means cell centers below this height (m)
   near_building: 12.0  # "around buildings" means air cell centers within this distance (m) sideways of a building cell center
+
+whatif:
+  comfort_limits: [2.5, 4.0, 6.0]  # street-level mean wind (m/s): below 1st = sit, below 2nd = stand, below 3rd = walk, else uncomfortable (Lawson-style)
+  street_height: 1.5               # height (m) of the street-level layer used for comfort

@@ -69,3 +69,24 @@ def test_change_fields_hide_old_and_new_buildings():
     assert math.isnan(change[2, 2, 0]) and math.isnan(change[6, 6, 0])
     assert abs(change[0, 0, 0] - 3 ** 0.5) < 1e-5
     assert solids[1][6, 6, 0] and not solids[0][6, 6, 0]
+
+
+def test_comfort_classes_follow_limits_and_skip_buildings():
+    import numpy as np
+    from comfort import class_shares, comfort_classes
+    speed = np.array([0.0, 2.4, 2.5, 3.9, 4.0, 6.0, 9.0, np.nan])
+    classes = comfort_classes(speed, [2.5, 4.0, 6.0])
+    assert classes.tolist() == [0, 0, 1, 1, 2, 3, 3, -1]
+    assert class_shares(classes) == pytest.approx([2 / 7, 2 / 7, 1 / 7, 2 / 7])
+    with pytest.raises(ValueError):
+        comfort_classes(speed, [4.0, 2.5, 6.0])
+
+
+def test_comfort_figure_is_saved(tmp_path):
+    import numpy as np
+    from comfort import comfort_figure
+    before = np.zeros((10, 10), dtype=int)
+    after = before.copy()
+    after[2, 2], after[5, 5] = -1, 2
+    comfort_figure(before, after, [12.0, 12.0, 3.0], tmp_path / "c.png", 1.5)
+    assert (tmp_path / "c.png").stat().st_size > 0

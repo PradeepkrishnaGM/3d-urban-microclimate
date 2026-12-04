@@ -12,7 +12,8 @@ import torch
 from evaluate import load_model
 from paths import load_config
 from tiling import predict_area
-from viewer import show_panels
+from comfort import comfort_classes, comfort_figure, shares_table
+from viewer import height_layer, show_panels
 from whatif import add_building, remove_buildings
 
 TITLES = ("Before: predicted wind", "After: predicted wind", "Change (after minus before)")
@@ -31,6 +32,15 @@ def change_fields(before, after, wind_before, wind_after):
               speed_after.masked_fill(solid_after, float("nan")),
               (speed_after - speed_before).masked_fill(solid_before | solid_after, float("nan"))]
     return [f.numpy() for f in fields], [solid_before.numpy(), solid_after.numpy(), solid_after.numpy()]
+
+
+def save_comfort(fields, spacing, settings, path):
+    """Comfort classes at street level before and after; saves the map and prints the class shares."""
+    height = settings["street_height"]
+    layer = height_layer(height, spacing, fields[0].shape[2])
+    before, after = (comfort_classes(f[:, :, layer], settings["comfort_limits"]) for f in fields[:2])
+    comfort_figure(before, after, spacing, path, (layer + 0.5) * spacing[2])
+    print(shares_table(before, after))
 
 
 def apply_edits(sample, removals=(), additions=()):
@@ -53,6 +63,7 @@ def main():
     parser.add_argument("--crop-size", type=int, help="replace the crop_size in the config")
     parser.add_argument("--height", type=float, default=1.5, help="start height in meters (1.5 = street level)")
     parser.add_argument("--screenshot", help="save a picture here instead of opening a window")
+    parser.add_argument("--comfort", help="also save a street-level comfort map here and print class shares")
     args = parser.parse_args()
     if not args.add and not args.remove:
         parser.error("give at least one --add or --remove")
@@ -65,6 +76,8 @@ def main():
     after = apply_edits(before, args.remove, args.add)
     model = load_model(config, args.weights)
     fields, solids = change_fields(before, after, predict(model, before, config), predict(model, after, config))
+    if args.comfort:
+        save_comfort(fields, before["spacing"], config["whatif"], args.comfort)
     show_panels(fields, solids, TITLES, before["spacing"], args.height, args.screenshot,
                 highlight=solids[1] & ~solids[0])
 
