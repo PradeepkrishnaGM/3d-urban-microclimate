@@ -26,3 +26,5 @@
 | 2026-12-04 | Edited areas drop the simulated wind | It no longer matches the buildings, so it must not be shown as truth |
 | 2026-12-04 | Comfort classes: street-level mean wind below 2.5 / 4 / 6 m/s = sit / stand / walk, else uncomfortable (Lawson-style); layer at 1.5 m | Approved limits; kept in `whatif:` in the config |
 | 2026-12-04 | Comfort map scales speeds to a 10 m/s reference wind at the top of the area (`reference_speed`), using the "before" prediction for both maps | Simulated wind is only ~6 m/s up there, so almost everything was "sit"; speed ratios stay about the same for stronger wind |
+| 2026-12-04 | Comfort class changes count only when the scaled speed changed by at least 0.5 m/s (`min_change`) | Removes single-cell flips far from the edit, mostly model noise; chosen without asking, as the user asked to finish Milestone 7 |
+| 2026-12-04 | README demo: a 48 x 48 m, 120 m tower at (168, 528) m in lon02, a validation area | Clear corner and wake pattern; the 60 m version changed only 3 cells |

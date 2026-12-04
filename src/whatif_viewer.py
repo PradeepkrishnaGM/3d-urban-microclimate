@@ -12,7 +12,7 @@ import torch
 from evaluate import load_model
 from paths import load_config
 from tiling import predict_area
-from comfort import comfort_classes, reference_scale, comfort_figure, shares_table
+from comfort import comfort_classes, ignore_small_changes, reference_scale, comfort_figure, shares_table
 from viewer import height_layer, show_panels
 from whatif import add_building, remove_buildings
 
@@ -40,6 +40,7 @@ def save_comfort(fields, spacing, settings, path):
     layer = height_layer(height, spacing, fields[0].shape[2])
     scale = reference_scale(fields[0], settings["reference_speed"])  # from "before", so both use the same factor
     before, after = (comfort_classes(f[:, :, layer] * scale, settings["comfort_limits"]) for f in fields[:2])
+    after = ignore_small_changes(before, after, fields[2][:, :, layer] * scale, settings["min_change"])
     print(f"Speeds scaled by {scale:.2f} for {settings['reference_speed']} m/s at the top of the area")
     comfort_figure(before, after, spacing, path, (layer + 0.5) * spacing[2])
     print(shares_table(before, after))

@@ -101,3 +101,12 @@ def test_reference_scale_matches_top_layer():
     assert reference_scale(speed, 10.0) == pytest.approx(2.0)
     with pytest.raises(ValueError):
         reference_scale(np.zeros((4, 4, 3)), 10.0)
+
+
+def test_small_speed_changes_keep_the_old_class():
+    import numpy as np
+    from comfort import ignore_small_changes
+    before = np.array([0, 0, 1, -1, 2])
+    after = np.array([1, 1, 0, 2, -1])
+    change = np.array([0.2, 0.8, -0.1, np.nan, np.nan])
+    assert ignore_small_changes(before, after, change, 0.5).tolist() == [0, 1, 1, 2, -1]

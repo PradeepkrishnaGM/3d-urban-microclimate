@@ -1,6 +1,7 @@
 # 3D Urban Microclimate
 
 Predicts the 3D wind around city buildings with a neural network, in about 3.4 seconds on a normal computer.
+Because it is fast, it can also answer "what if we build a tower here?" and show how street-level comfort changes.
 
 ![Simulated wind, predicted wind and the difference, 10 m above the ground](docs/wind_10m.png)
 
@@ -23,12 +24,42 @@ Average over 6 test areas, scored once at the end. Lower is better.
 - **Simple baseline:** the average training wind at each height, the same everywhere outside buildings.
 - **Speed:** measured on an i5-10500T without a GPU. The simulator was not timed.
 
+## What if we build a tower?
+Add or remove box-shaped buildings, and the model predicts the wind before and after in a few seconds.
+Here a 48 m x 48 m, 120 m tall tower is added to a London area (`lon02`, never used for training or testing).
+
+![Predicted street-level wind before and after the tower, and the change](docs/whatif_wind.png)
+
+*Street level (0-3 m). Left and middle: predicted wind before and after; the new tower is orange.
+Right: blue is calmer, red is windier.*
+
+![Pedestrian comfort before and after the tower](docs/whatif_comfort.png)
+
+*Pedestrian comfort for a windy day. The tower makes its two sides windier (wind is pushed around its corners)
+and the spots just in front of it and behind it calmer, the usual effect of a tall building.*
+
+How the comfort map is made (the numbers are in the `whatif` part of `configs/config.yaml`):
+- **Windy day:** speeds are scaled so the wind at the top of the area is 10 m/s, since speed ratios in a city
+  stay about the same for stronger wind. The simulated wind there is only about 6 m/s.
+- **Classes (Lawson-style):** below 2.5 m/s sit, below 4 stand, below 6 walk, otherwise uncomfortable.
+- **Noise filter:** a cell changes class only if its speed changed by at least 0.5 m/s.
+
+```bash
+python src/whatif_viewer.py data/processed/cityffd/lon02.pt weights/fno_modes16.pth --modes 16 --crop-size 64 \
+    --add 168 528 48 48 120 --comfort comfort.png
+```
+
+`--add X Y WIDTH DEPTH HEIGHT` and `--remove X Y WIDTH DEPTH` are in meters from the area's corner and can be repeated.
+The notebook `notebooks/whatif_demo.ipynb` walks through the same example.
+
 ## Limits
 - **Weak next to buildings:** there it is only slightly better than predicting no wind.
 - **Not smooth:** the prediction looks blotchy and misses some narrow, fast streams between buildings.
 - **One wind only:** one wind speed and direction, average wind without gusts.
 - **Simulated data:** accuracy is measured against a simulator, not real wind.
 - **Little data:** 18 training areas, and each training setup was tried once.
+- **What-if results are unchecked:** no simulator result exists for a changed area. Buildings snap to the 12 m grid,
+  and an edit also causes faint changes far away (about 0.1 m/s, even upwind), which is model noise, not physics.
 
 ## How it works
 - **Input:** a 3D grid with each point's x, y, z position and whether a building is there
@@ -46,7 +77,7 @@ jupyter notebook notebooks/interactive_demo.ipynb
 ```
 
 The notebook downloads the model (30 MB) and one area (about 110 MB), predicts the wind and scores it.
-Its pictures are saved, so you can also just read it.
+Its pictures are saved, so you can also just read it. `notebooks/whatif_demo.ipynb` does the same for the tower example.
 While the repository is private, the model download needs the GitHub CLI (`gh`) and an account with access.
 
 After that, open the 3D viewer, which has a height slider:

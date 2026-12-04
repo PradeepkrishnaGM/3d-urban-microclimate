@@ -22,6 +22,13 @@ def reference_scale(speed, reference_speed):
     return reference_speed / top
 
 
+def ignore_small_changes(before, after, speed_change, min_change):
+    """Keeps the "before" class where the speed changed less than `min_change` (m/s): such flips are cells
+    sitting at a limit, mostly the model's faint far-away noise. Buildings (-1) are kept as they are."""
+    small = np.nan_to_num(np.abs(speed_change), nan=np.inf) < min_change
+    return np.where(small & (before >= 0) & (after >= 0), before, after)
+
+
 def class_shares(classes):
     """Share of air cells in each class."""
     air = classes[classes >= 0]

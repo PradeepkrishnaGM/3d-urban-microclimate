@@ -45,9 +45,15 @@ Mean wind-speed error: 1.23 m/s for all air, 1.18 m/s below 21 m.
 One area takes the model about 3.4 s on an i5-10500T CPU (prediction only).
 Around buildings the model is only slightly better than predicting no wind (1.0).
 
+## What-if demo (Milestone 7, validation area lon02)
+A 48 x 48 m, 120 m tower: two predictions take about 6.5 s. At street level the sides get windier and the front and
+wake calmer. Comfort for a 10 m/s day (share of street-level air, before -> after): sit 65.9 -> 65.8%,
+stand 26.3 -> 26.5%, walk 7.7 -> 7.6%. Not checked against a simulator.
+
 ## Later (not now)
 - Use Osaka (faster inflow) as a separate, harder test
 - Other wind directions (U3DWind dataset)
 - A random seed in the config
 - Check whether the model receives x, y, z positions twice (the library adds its own)
 - Move the fixed hidden size (256) and weight decay into the config
+- What-if: non-box buildings, wind direction other than +x, interactive editing inside the 3D viewer
