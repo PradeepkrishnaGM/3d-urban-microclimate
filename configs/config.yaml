@@ -33,3 +33,4 @@ split:
 
 evaluation:
   low_height: 21.0     # "near the ground" means cell centers below this height (m)
+  near_building: 12.0  # "around buildings" means air cell centers within this distance (m) sideways of a building cell center

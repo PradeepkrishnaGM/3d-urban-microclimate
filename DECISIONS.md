@@ -20,3 +20,4 @@
 | 2026-12-03 | Near-ground training weight 0.5 with 768 m pieces and 40 epochs, for one run only | Near-ground error is the weakest score; default stays off |
 | 2026-12-03 | Try modes 16 (with 768 m pieces, near-ground weight 0.5, 40 epochs) for one run only | Finer wind detail; default stays 8 |
 | 2026-12-04 | Milestone 4 model: modes 16 run, `best_low.pth` (round 15) | Tuning error 0.265 all air, 0.587 below 21 m (baseline 0.408, 0.803); best near the ground. Needs `modes: 16` and `crop_size: 64` to run; defaults stay 8 and 0 |
+| 2026-12-04 | "Around buildings" means air cells within 12 m sideways of a building (center to center, same height, `near_building: 12.0`) | One grid cell; a wider band adds air less affected by walls |
