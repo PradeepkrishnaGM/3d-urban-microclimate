@@ -78,7 +78,6 @@ jupyter notebook notebooks/interactive_demo.ipynb
 
 The notebook downloads the model (30 MB) and one area (about 110 MB), predicts the wind and scores it.
 Its pictures are saved, so you can also just read it. `notebooks/whatif_demo.ipynb` does the same for the tower example.
-While the repository is private, the model download needs the GitHub CLI (`gh`) and an account with access.
 
 After that, open the 3D viewer, which has a height slider:
 
@@ -93,7 +92,8 @@ The full data is about 4.3 GB.
 python src/download_data.py
 python src/prepare_data.py
 python src/baseline.py
-gh release download model-v1 -D weights   # skip if you ran the notebook
+curl -L --create-dirs -o weights/fno_modes16.pth \
+    https://github.com/PradeepkrishnaGM/3d-urban-microclimate/releases/download/model-v1/fno_modes16.pth   # skip if you ran the notebook
 python src/evaluate.py weights/fno_modes16.pth --modes 16 --crop-size 64
 ```
 
