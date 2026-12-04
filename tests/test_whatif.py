@@ -90,3 +90,14 @@ def test_comfort_figure_is_saved(tmp_path):
     after[2, 2], after[5, 5] = -1, 2
     comfort_figure(before, after, [12.0, 12.0, 3.0], tmp_path / "c.png", 1.5)
     assert (tmp_path / "c.png").stat().st_size > 0
+
+
+def test_reference_scale_matches_top_layer():
+    import numpy as np
+    from comfort import reference_scale
+    speed = np.ones((4, 4, 3))
+    speed[:, :, -1] = 5.0
+    speed[0, 0, -1] = np.nan  # building cells are skipped
+    assert reference_scale(speed, 10.0) == pytest.approx(2.0)
+    with pytest.raises(ValueError):
+        reference_scale(np.zeros((4, 4, 3)), 10.0)

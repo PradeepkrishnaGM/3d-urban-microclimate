@@ -25,3 +25,4 @@
 | 2026-12-04 | What-if boxes snap to the grid: a cell is inside when its center is | Same rule on all three axes; the 12 m cells make smaller details impossible |
 | 2026-12-04 | Edited areas drop the simulated wind | It no longer matches the buildings, so it must not be shown as truth |
 | 2026-12-04 | Comfort classes: street-level mean wind below 2.5 / 4 / 6 m/s = sit / stand / walk, else uncomfortable (Lawson-style); layer at 1.5 m | Approved limits; kept in `whatif:` in the config |
+| 2026-12-04 | Comfort map scales speeds to a 10 m/s reference wind at the top of the area (`reference_speed`), using the "before" prediction for both maps | Simulated wind is only ~6 m/s up there, so almost everything was "sit"; speed ratios stay about the same for stronger wind |

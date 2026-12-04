@@ -13,6 +13,15 @@ def comfort_classes(speed, limits):
     return np.where(np.isnan(speed), -1, classes)
 
 
+def reference_scale(speed, reference_speed):
+    """Factor that scales speeds so the mean over the top layer equals `reference_speed`.
+    Wind speed ratios in a city stay about the same for stronger or weaker wind."""
+    top = float(np.nanmean(speed[:, :, -1]))
+    if not top > 0:
+        raise ValueError("no wind at the top of the area")
+    return reference_speed / top
+
+
 def class_shares(classes):
     """Share of air cells in each class."""
     air = classes[classes >= 0]
