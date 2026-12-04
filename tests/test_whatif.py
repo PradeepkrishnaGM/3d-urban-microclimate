@@ -1,0 +1,57 @@
+import pytest
+import torch
+
+from whatif import add_building, cell_range, remove_buildings
+
+
+def make():
+    x = torch.zeros(4, 10, 10, 8)
+    x[3, 2:4, 2:4, :3] = 1  # one building: 24 x 24 m, 9 m tall
+    return {"x": x, "y": torch.ones(3, 10, 10, 8), "spacing": [12.0, 12.0, 3.0]}
+
+
+def test_cell_range_uses_cell_centers():
+    assert cell_range(24, 24, 12, 10) == slice(2, 4)   # centers 30 and 42 m
+    assert cell_range(20, 12, 12, 10) == slice(2, 3)   # only center 30 m is inside
+    assert cell_range(100, 100, 12, 10) == slice(8, 10)  # cut at the grid edge
+
+
+def test_cell_range_refuses_empty_boxes():
+    for start, length in [(31, 10), (5, 0), (200, 50)]:
+        with pytest.raises(ValueError):
+            cell_range(start, length, 12, 10)
+
+
+def test_add_building_marks_only_the_box():
+    sample = make()
+    new = add_building(sample, 72, 72, 24, 12, 15)
+    added = new["x"][3] - sample["x"][3]
+    assert added[6:8, 6:7, :5].eq(1).all()
+    assert added.sum() == 2 * 1 * 5
+
+
+def test_add_keeps_buildings_and_coordinates():
+    sample = make()
+    new = add_building(sample, 0, 0, 12, 12, 3)
+    assert new["x"][3][2:4, 2:4, :3].eq(1).all()
+    assert torch.equal(new["x"][:3], sample["x"][:3])
+
+
+def test_remove_clears_whole_columns():
+    new = remove_buildings(make(), 24, 24, 12, 24)
+    assert new["x"][3][2, 2:4].eq(0).all()
+    assert new["x"][3][3, 2:4, :3].eq(1).all()
+
+
+def test_edits_leave_original_alone_and_drop_simulated_wind():
+    sample = make()
+    before = sample["x"].clone()
+    for new in (add_building(sample, 0, 0, 50, 50, 20), remove_buildings(sample, 0, 0, 120, 120)):
+        assert "y" not in new
+    assert torch.equal(sample["x"], before)
+
+
+def test_add_refuses_bad_heights():
+    for height in (0, -3, 25):
+        with pytest.raises(ValueError):
+            add_building(make(), 0, 0, 12, 12, height)

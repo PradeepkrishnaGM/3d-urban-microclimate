@@ -16,6 +16,7 @@ Seven areas are left out (see `DECISIONS.md`), so scores cannot be compared dire
 4. **Train:** FNO on Kaggle; must beat the baseline on unseen areas
 5. **Test:** error near the ground and around buildings, plus speed
 6. **Show:** 3D viewer, notebook, README
+7. **What-if:** add or remove buildings, predict the wind before and after, show the change and a pedestrian comfort map at street level (a demo: edited areas have no simulator result to check against)
 
 ## Rules
 - Never use the 6 test areas for training or tuning.

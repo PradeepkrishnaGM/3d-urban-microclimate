@@ -21,3 +21,6 @@
 | 2026-12-03 | Try modes 16 (with 768 m pieces, near-ground weight 0.5, 40 epochs) for one run only | Finer wind detail; default stays 8 |
 | 2026-12-04 | Milestone 4 model: modes 16 run, `best_low.pth` (round 15) | Tuning error 0.265 all air, 0.587 below 21 m (baseline 0.408, 0.803); best near the ground. Needs `modes: 16` and `crop_size: 64` to run; defaults stay 8 and 0 |
 | 2026-12-04 | "Around buildings" means air cells within 12 m sideways of a building (center to center, same height, `near_building: 12.0`) | One grid cell; a wider band adds air less affected by walls |
+| 2026-12-04 | Milestone 7: what-if tool for adding or removing buildings | Uses the model's speed; no new data or training. Results are a demo, not checked against a simulator |
+| 2026-12-04 | What-if boxes snap to the grid: a cell is inside when its center is | Same rule on all three axes; the 12 m cells make smaller details impossible |
+| 2026-12-04 | Edited areas drop the simulated wind | It no longer matches the buildings, so it must not be shown as truth |
