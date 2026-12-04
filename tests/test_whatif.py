@@ -55,3 +55,17 @@ def test_add_refuses_bad_heights():
     for height in (0, -3, 25):
         with pytest.raises(ValueError):
             add_building(make(), 0, 0, 12, 12, height)
+
+
+def test_change_fields_hide_old_and_new_buildings():
+    import math
+    from whatif_viewer import apply_edits, change_fields
+    before = make()
+    after = apply_edits(before, removals=[(24, 24, 12, 12)], additions=[(72, 72, 12, 12, 6)])
+    wind_before, wind_after = torch.ones(3, 10, 10, 8), 2 * torch.ones(3, 10, 10, 8)
+    (speed_before, speed_after, change), solids = change_fields(before, after, wind_before, wind_after)
+    assert math.isnan(speed_before[2, 2, 0]) and not math.isnan(speed_after[2, 2, 0])
+    assert math.isnan(speed_after[6, 6, 0]) and not math.isnan(speed_before[6, 6, 0])
+    assert math.isnan(change[2, 2, 0]) and math.isnan(change[6, 6, 0])
+    assert abs(change[0, 0, 0] - 3 ** 0.5) < 1e-5
+    assert solids[1][6, 6, 0] and not solids[0][6, 6, 0]

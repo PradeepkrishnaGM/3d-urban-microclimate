@@ -32,12 +32,21 @@ def height_layer(height, spacing, layers):
 
 
 def show(sample, prediction, height=10.0, screenshot=None):
-    fields, spacing = panel_fields(sample, prediction), sample["spacing"]
     solid = (sample["x"][3] > 0.5).numpy()
+    show_panels(panel_fields(sample, prediction), [solid] * 3, TITLES, sample["spacing"], height, screenshot)
+
+
+def building_mesh(solid, spacing):
     nx, ny, nz = solid.shape
     blocks = pv.ImageData(dimensions=(nx + 1, ny + 1, nz + 1), spacing=spacing)
     blocks.cell_data["solid"] = solid.flatten(order="F").astype(float)
-    buildings = blocks.threshold(0.5, scalars="solid")
+    return blocks.threshold(0.5, scalars="solid")
+
+
+def show_panels(fields, solids, titles, spacing, height=10.0, screenshot=None, highlight=None):
+    """Three linked panels: two wind speeds on one color range, then a difference around zero.
+    `highlight` (optional) marks cells drawn in orange, such as new buildings."""
+    nx, ny, nz = fields[0].shape
 
     plotter = pv.Plotter(shape=(1, 3), off_screen=screenshot is not None, window_size=(1800, 700), border=False)
     plotter.set_background("white")
@@ -56,13 +65,17 @@ def show(sample, prediction, height=10.0, screenshot=None):
                              name=f"slice{n}", scalar_bar_args={"title": title, "color": "black", "n_labels": 3, "fmt": "%.1f",
                                               "width": 0.6, "position_x": 0.2, "position_y": 0.03,
                                               "title_font_size": 18, "label_font_size": 16})
-            plotter.add_text(f"{TITLES[n]}\n{middle:.0f} m above ground", font_size=12, color="black",
+            plotter.add_text(f"{titles[n]}\n{middle:.0f} m above ground", font_size=12, color="black",
                              position=(15, 620), name=f"text{n}")
 
     for n in range(3):
         plotter.subplot(0, n)
+        buildings = building_mesh(solids[n], spacing)
         if buildings.n_cells:
             plotter.add_mesh(buildings, color="lightgray", opacity=0.25)
+        marked = building_mesh(highlight, spacing) if highlight is not None and n > 0 else None
+        if marked is not None and marked.n_cells:
+            plotter.add_mesh(marked, color="orange", opacity=0.9)
     draw(height)
     center = np.array([nx * spacing[0], ny * spacing[1], 0]) / 2
     for n in range(3):
