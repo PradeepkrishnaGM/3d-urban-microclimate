@@ -2,8 +2,8 @@
 
 Predicts 3D wind around city buildings with a Fourier Neural Operator (FNO).
 
-**Status:** early. A simple baseline has been scored on simulated city wind (see `SPEC.md`).
-The FNO has only been run on random test data, so it has no accuracy or speed results yet.
+**Status:** trained and tested on 6 unseen simulated city areas, where it beats a simple baseline
+(error 0.226 against 0.351). It is still weak close to buildings. All scores are in `SPEC.md`.
 
 ## How it works
 - **Input:** a 3D grid with each point's x, y, z position and whether a building is there

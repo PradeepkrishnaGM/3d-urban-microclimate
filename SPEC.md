@@ -31,6 +31,19 @@ Seven areas are left out (see `DECISIONS.md`), so scores cannot be compared dire
 Relative L2 error: 0.408 for all air, 0.803 below 21 m.
 Mean wind-speed error: 1.23 m/s for all air, 1.18 m/s below 21 m.
 
+## Final test (6 test areas, average, run once on 2026-12-04)
+| | Baseline | Model |
+|---|---|---|
+| Relative L2 error, all air | 0.351 | 0.226 |
+| Relative L2 error, below 21 m | 0.792 | 0.545 |
+| Relative L2 error, within 12 m of buildings | 1.984 | 0.942 |
+| Mean wind-speed error, all air (m/s) | 1.03 | 0.59 |
+| Mean wind-speed error, below 21 m (m/s) | 0.94 | 0.59 |
+| Mean wind-speed error, within 12 m of buildings (m/s) | 1.76 | 0.65 |
+
+One area takes the model about 3.4 s on an i5-10500T CPU (prediction only).
+Around buildings the model is only slightly better than predicting no wind (1.0).
+
 ## Later (not now)
 - Use Osaka (faster inflow) as a separate, harder test
 - Other wind directions (U3DWind dataset)
